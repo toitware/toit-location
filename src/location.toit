@@ -10,9 +10,11 @@ Support for latitude and longitude-based locations.
 */
 
 /// Cached location client used by $Location.current.
-location-client_/api.LocationClient? ::= (api.LocationClient).open
-    --timeout=(Duration --s=1)
-    --if-absent=: null
+/// Null as long as no provider was found.
+location-client_/api.LocationClient? := null
+
+/// Whether $Location.current has already given a provider the time to appear.
+has-waited-for-provider_/bool := false
 
 /**
 A location in a geographical coordinate system.
@@ -39,8 +41,14 @@ class Location:
 
   /**
   Gets the current location if available.
+
+  Waits up to a second for a provider when it is called for the first time.
   */
   static current -> Location?:
+    if not location-client_:
+      timeout := has-waited-for-provider_ ? null : (Duration --s=1)
+      has-waited-for-provider_ = true
+      location-client_ = (api.LocationClient).open --timeout=timeout --if-absent=: null
     client := location-client_
     return client and client.current-location
 
